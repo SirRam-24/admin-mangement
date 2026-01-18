@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admins Panel</title>
+
+  <!-- Notyf -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.css">
+
+  <!-- CSS -->
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Inter", system-ui, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 40px;
+      color: #fff;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+    }
+
+    h1 {
+      margin-bottom: 25px;
+      font-size: 32px;
+      text-align: center;
+      letter-spacing: 1px;
+    }
+
+    /* FORM */
+    .admin-form {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      padding: 25px;
+      border-radius: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 15px;
+      margin-bottom: 35px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+
+    .admin-form input {
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      font-size: 15px;
+    }
+
+    .admin-form button {
+      grid-column: 1 / -1;
+      padding: 14px;
+      background: #00d4ff;
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.3s ease;
+    }
+
+    .admin-form button:hover {
+      background: #00b4d8;
+    }
+
+    /* ADMINS LIST */
+    .admins {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+
+    /* ADMIN CARD */
+    .admin-card {
+      background: rgba(255,255,255,0.1);
+      padding: 18px;
+      border-radius: 14px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      transition: transform 0.3s ease;
+    }
+
+    .admin-card:hover {
+      transform: translateY(-6px);
+    }
+
+    .admin-card h2 {
+      font-size: 18px;
+      margin-bottom: 5px;
+    }
+
+    .admin-card p {
+      font-size: 14px;
+      opacity: 0.85;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .btn-edit {
+      background: #ffd166;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .btn-delete {
+      background: #ef476f;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .btn-edit:hover,
+    .btn-delete:hover {
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Admins Panel</h1>
+
+    <form class="admin-form">
+      <input type="text" placeholder="Enter name" id="aname" required>
+      <input type="email" placeholder="Enter email" id="aemail" required>
+      <input type="tel" placeholder="Enter phone" id="aphone" required>
+      <input type="number" placeholder="Enter bus no" id="abusno" required>
+      <button id="sub">Submit</button>
+    </form>
+
+    <div class="admins"></div>
+  </div>
+
+  <!-- Notyf JS -->
+  <script src="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.js"></script>
+
+  <!-- JS -->
+  <script>
+    let form = document.querySelector("form");
+    let aname = document.getElementById("aname");
+    let aphone = document.getElementById("aphone");
+    let aemail = document.getElementById("aemail");
+    let abusno = document.getElementById("abusno");
+    let admins = document.querySelector(".admins");
+    let CurrentID = null;
+
+    const notyf = new Notyf({
+      duration: 3000,
+      position: { x: 'right', y: 'top' },
+      dismissible: true
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      if (document.getElementById("sub").innerText === "Submit") {
+        let res = await AddAdmin(aname.value, aemail.value, aphone.value, abusno.value);
+        res.success ? notyf.success(res.msg) : notyf.error(res.error);
+      } else {
+        let res = await UpdateAdmin(aname.value, aemail.value, aphone.value, abusno.value, CurrentID);
+        res.success ? notyf.success("Updated Successfully") : notyf.error(res.error);
+      }
+
+      form.reset();
+      document.getElementById("sub").innerText = "Submit";
+      FetchAndDisplay();
+    });
+
+    function DisplayAdmins(data) {
+      admins.innerHTML = "";
+      data.forEach(admin => {
+        let card = document.createElement("div");
+        card.className = "admin-card";
+
+        card.innerHTML = `
+          <h2>${admin.name}</h2>
+          <p>${admin.email}</p>
+          <p>${admin.phone}</p>
+          <p>Bus No: ${admin.Busno}</p>
+          <div class="btn-group">
+            <button class="btn-edit">Edit</button>
+            <button class="btn-delete">Delete</button>
+          </div>
+        `;
+
+        card.querySelector(".btn-edit").onclick = () => {
+          aname.value = admin.name;
+          aemail.value = admin.email;
+          aphone.value = admin.phone;
+          abusno.value = admin.Busno;
+          CurrentID = admin._id;
+          document.getElementById("sub").innerText = "Update";
+        };
+
+        card.querySelector(".btn-delete").onclick = async () => {
+          let res = await Delete_Admin(admin._id);
+          res.success ? notyf.success("Deleted") : notyf.error(res.error);
+          FetchAndDisplay();
+        };
+
+        admins.appendChild(card);
+      });
+    }
+
+    async function FetchAndDisplay() {
+      let response = await fetch("https://npr-bus-portal.vercel.app/api/auth/admins");
+      let data = await response.json();
+      DisplayAdmins(data.admins);
+    }
+
+    async function AddAdmin(name, email, phone, busno) {
+      let res = await fetch("https://npr-bus-portal.vercel.app/api/auth/add-admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, phone, busno })
+      });
+      return await res.json();
+    }
+
+    async function UpdateAdmin(name, email, phone, busno, id) {
+      let res = await fetch(`https://npr-bus-portal.vercel.app/api/auth/edit/admin/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, phone, busno })
+      });
+      return await res.json();
+    }
+
+    async function Delete_Admin(id) {
+      let res = await fetch(`https://npr-bus-portal.vercel.app/api/auth/delete/${id}`, {
+        method: "DELETE"
+      });
+      return await res.json();
+    }
+
+    window.onload = FetchAndDisplay;
+  </script>
+</body>
+</html>
